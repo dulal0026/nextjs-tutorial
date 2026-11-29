@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import "./globals.css";
+
 import { CartProvider } from "@/context/CartContext";
 
 export const metadata: Metadata = {
