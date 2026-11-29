@@ -1,7 +1,16 @@
 import Container from "@/components/Container";
+import AuthGuard from "@/components/auth/AuthGuard";
 import Link from "next/link";
 
 export default function HomePage() {
+  return (
+    <AuthGuard>
+      <ShopHome />
+    </AuthGuard>
+  );
+}
+
+function ShopHome() {
   return (
     <main>
       <section className="bg-green-50 py-16 sm:py-24">

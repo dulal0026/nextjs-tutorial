@@ -19,7 +19,7 @@ export function cartReducer(
             if (existingItem) {
                 return {
                     ...state,
-                    items: state.itemsl.map(
+                    items: state.items.map(
                         (item) => item.productId === action.payload.productId ? { ...item, quantity: item.quantity + 1} : item
                     )
 
