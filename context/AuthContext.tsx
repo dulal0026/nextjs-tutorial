@@ -88,6 +88,38 @@ export function AuthProvider({
             active = false
         }
     }, [])
+
+    const verifyLogin = async (
+    mobileNumber: string,
+    otp: string
+  ) => {
+    const response = await verifyOtpApi(
+      mobileNumber,
+      otp
+    );
+
+    setCustomer(response.customer);
+  };
+
+  const logout = async () => {
+    await logoutApi();
+    setCustomer(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        customer,
+        isLoading,
+        isAuthenticated: customer !== null,
+        verifyLogin,
+        logout,
+        refreshCustomer,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {
@@ -100,7 +132,3 @@ export function useAuth(): AuthContextValue {
 
     return context
 }
-
-
-
-
