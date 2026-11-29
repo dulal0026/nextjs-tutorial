@@ -1,6 +1,8 @@
 
 "use client"
-
+import { AUTH_UNAUTHORIZED_EVENT } from "@/lib/auth-events";
+import { useRouter } from "next/navigation";
+import { clearCsrfToken } from "@/lib/csrf-client";
 import { createContext,
     useCallback,
     useContext,
@@ -89,6 +91,27 @@ export function AuthProvider({
         }
     }, [])
 
+    const router = useRouter();
+
+useEffect(() => {
+  function handleUnauthorized() {
+    setCustomer(null);
+    router.replace("/login");
+  }
+
+  window.addEventListener(
+    AUTH_UNAUTHORIZED_EVENT,
+    handleUnauthorized
+  );
+
+  return () => {
+    window.removeEventListener(
+      AUTH_UNAUTHORIZED_EVENT,
+      handleUnauthorized
+    );
+  };
+}, [router]);
+
     const verifyLogin = async (
     mobileNumber: string,
     otp: string
@@ -98,11 +121,15 @@ export function AuthProvider({
       otp
     );
 
+    clearCsrfToken();
+
     setCustomer(response.customer);
   };
 
   const logout = async () => {
     await logoutApi();
+        clearCsrfToken();
+
     setCustomer(null);
   };
 

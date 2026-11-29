@@ -1,6 +1,12 @@
 
 import type { ApiResponse, AuthResponse, CurrentCustomerResponse } from "@/types/auth";
 
+import { notifyUnauthorized } from "./auth-events";
+import {
+  getCsrfToken,
+  clearCsrfToken,
+} from "./csrf-client";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
 
 if (!API_BASE_URL) {
@@ -17,19 +23,43 @@ export class ApiError extends Error {
     }
 }
 
+interface ApiRequestOptions extends RequestInit {
+  notifyOnUnauthorized?: boolean;
+}
+
 async function apiRequest<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: ApiRequestOptions = {}
 ): Promise<T> {
+
+   const {
+    notifyOnUnauthorized = true,
+    ...fetchOptions
+  } = options;
+
+  const method = (
+  fetchOptions.method ?? "GET"
+).toUpperCase();
+
+const requiresCsrf =
+  !["GET", "HEAD", "OPTIONS"].includes(method) &&
+  endpoint !== "/auth/request-otp" &&
+  endpoint !== "/auth/verify-otp";
+
+const headers = new Headers(fetchOptions.headers);
+
+headers.set("Content-Type", "application/json");
+
+if (requiresCsrf) {
+  headers.set("X-CSRF-Token", await getCsrfToken());
+}
+
     const response = await fetch(
         `${API_BASE_URL}${endpoint}`, {
-        ...options,
+        ...fetchOptions,
         credentials: "include",
         cache: "no-store",
-        headers: {
-            "Content-Type": "application/json",
-            ...options.headers
-        }
+        headers
     }
 )
 
@@ -42,6 +72,14 @@ if (!response.ok) {
     typeof data.message === "string"
     ? data.message
     : "Something went wrong"
+
+     if (
+      response.status === 401 &&
+      notifyOnUnauthorized
+    ) {
+      notifyUnauthorized();
+    }
+
     throw new ApiError(message, response.status)
 }
 
@@ -68,6 +106,7 @@ export function verifyOtp(
     {
       method: "POST",
       body: JSON.stringify({ mobileNumber, otp }),
+      notifyOnUnauthorized: false
     }
   );
 }
@@ -75,7 +114,10 @@ export function verifyOtp(
 export function getCurrentCustomer():
   Promise<CurrentCustomerResponse> {
   return apiRequest<CurrentCustomerResponse>(
-    "/auth/me"
+    "/auth/me",
+    {
+      notifyOnUnauthorized: false
+    }
   );
 }
 
