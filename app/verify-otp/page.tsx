@@ -31,31 +31,39 @@ function VerifyOtpForm() {
     mobileNumber
   );
 
-  async function handleVerify(
-    event: FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
 
-    if (!validMobile || !/^\d{6}$/.test(otp)) {
-      return;
-    }
+async function handleVerify(
+  event: FormEvent<HTMLFormElement>
+) {
+  event.preventDefault();
 
-    setError("");
-    setIsSubmitting(true);
-
-    try {
-      await verifyLogin(mobileNumber, otp);
-      router.replace("/account");
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "OTP verification failed"
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+  if (!validMobile || !/^\d{6}$/.test(otp)) {
+    return;
   }
+
+  if (isSubmitting) return;
+
+  setError("");
+  setIsSubmitting(true);
+
+  try {
+    // Establish the authenticated session.
+    await verifyLogin(mobileNumber, otp);
+
+    // CartProvider handles guest-cart synchronization
+    // when authentication state changes.
+    router.replace("/account");
+  } catch (error) {
+    setError(
+      error instanceof Error
+        ? error.message
+        : "OTP verification failed"
+    );
+  } finally {
+    setIsSubmitting(false);
+  }
+}
+
 
   async function handleResend() {
     if (!validMobile || isResending) {

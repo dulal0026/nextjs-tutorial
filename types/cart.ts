@@ -1,9 +1,12 @@
+
 export interface CartItem {
-    productId: number
-    name: string
-    price: number
-    quantity: number
+  cartItemId?: number;
+  productId: number;
+  name: string;
+  price: number;
+  quantity: number;
 }
+
 
 
 export interface CartState {
@@ -34,5 +37,9 @@ export type CartAction =
 }
 |{
     type: "HYDRATE_CART"
+    payload: CartItem[]
+}
+| {
+    type: "SET_ITEMS"
     payload: CartItem[]
 }
